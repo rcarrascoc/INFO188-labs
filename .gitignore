@@ -1,0 +1,10 @@
+# Binarios compilados
+clase19-benchmark/bench_omp
+clase20-matmul/matmul
+clase20-saxpy/saxpy
+*.out
+*.exe
+
+# Archivos temporales y de editor
+.vscode/
+.DS_Store
