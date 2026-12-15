@@ -2,6 +2,7 @@
 clase19-benchmark/bench_omp
 clase20-matmul/matmul
 clase20-saxpy/saxpy
+clase20-reduce/reduce
 *.out
 *.exe
 
