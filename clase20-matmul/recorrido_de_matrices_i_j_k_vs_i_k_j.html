@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recorrido de Matrices: i-j-k vs i-k-j vs Bloques 2D</title>
+  <style>
+    :root {
+      --bg-main: #090d16;
+      --bg-card: #111827;
+      --bg-panel: #0b1120;
+      --bg-cell: #1e293b;
+      --border-subtle: #263248;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-sky: #38bdf8;
+      --accent-amber: #fbbf24;
+      --accent-emerald: #34d399;
+      --accent-rose: #fb7185;
+      --accent-purple: #c084fc;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      padding: 16px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Cabecera y Controles Principales */
+    .header-card, .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 16px 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .title-group h1 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .title-group p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .selector-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .seg-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn:hover {
+      color: #ffffff;
+      background-color: rgba(255, 255, 255, 0.05);
+    }
+
+    .seg-btn.active-ijk {
+      background-color: rgba(251, 113, 133, 0.18);
+      border-color: rgba(251, 113, 133, 0.5);
+      color: #fecdd3;
+    }
+
+    .seg-btn.active-ikj {
+      background-color: rgba(52, 211, 153, 0.18);
+      border-color: rgba(52, 211, 153, 0.5);
+      color: #a7f3d0;
+    }
+
+    .seg-btn.active-tiling {
+      background-color: rgba(192, 132, 252, 0.18);
+      border-color: rgba(192, 132, 252, 0.5);
+      color: #e9d5ff;
+    }
+
+    .size-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .size-box select {
+      background-color: var(--bg-cell);
+      color: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Barra de Reproducción */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .playback-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-cell);
+      color: #ffffff;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background-color: #293548;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background-color: var(--accent-sky);
+      border-color: var(--accent-sky);
+      color: #090d16;
+    }
+
+    .btn-primary:hover {
+      background-color: #7dd3fc;
+    }
+
+    .speed-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .speed-control input[type="range"] {
+      width: 110px;
+      accent-color: var(--accent-sky);
+      cursor: pointer;
+    }
+
+    .step-badge {
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      font-weight: 700;
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 12px;
+      border-radius: 9px;
+      color: var(--accent-sky);
+    }
+
+    /* Grid Superior: Código + Métricas */
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 920px) {
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+    }
+
+    .code-box {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.83rem;
+      line-height: 1.55;
+      overflow-x: auto;
+      color: #cbd5e1;
+      white-space: pre;
+    }
+
+    .hl-rose { background: rgba(251, 113, 133, 0.22); color: #fecdd3; padding: 1px 4px; border-radius: 4px; }
+    .hl-emerald { background: rgba(52, 211, 153, 0.22); color: #a7f3d0; padding: 1px 4px; border-radius: 4px; }
+    .hl-amber { background: rgba(251, 191, 36, 0.22); color: #fde68a; padding: 1px 4px; border-radius: 4px; }
+    .hl-purple { background: rgba(192, 132, 252, 0.22); color: #e9d5ff; padding: 1px 4px; border-radius: 4px; }
+    .hl-sky { color: var(--accent-sky); }
+
+    .formula-banner {
+      margin-top: 10px;
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      color: #e2e8f0;
+    }
+
+    .explanation-text {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Métricas de Caché */
+    .metrics-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .metric-box {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .metric-box.hits { border-color: rgba(52, 211, 153, 0.35); }
+    .metric-box.misses { border-color: rgba(251, 113, 133, 0.35); }
+
+    .metric-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .hits .metric-label { color: var(--accent-emerald); }
+    .misses .metric-label { color: var(--accent-rose); }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin: 2px 0;
+    }
+
+    .metric-sub {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .progress-wrap {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 12px;
+      background-color: #050811;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .bar-hit {
+      background-color: var(--accent-emerald);
+      height: 100%;
+      transition: width 0.2s ease;
+    }
+
+    .bar-miss {
+      background-color: var(--accent-rose);
+      height: 100%;
+      transition: width 0.2s ease;
+    }
+
+    /* Matrices 2D */
+    .matrices-2d-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 820px) {
+      .matrices-2d-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .matrix-panel {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .matrix-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .grid-2d {
+      display: grid;
+      gap: 6px;
+    }
+
+    .cell-2d {
+      aspect-ratio: 1 / 1;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .cell-2d .val {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .cell-2d .idx {
+      font-size: 0.66rem;
+      opacity: 0.7;
+    }
+
+    .cell-c-btn {
+      cursor: pointer;
+    }
+
+    .cell-c-btn:hover {
+      border-color: var(--accent-emerald);
+    }
+
+    /* Estados de celda 2D */
+    .cell-active-a {
+      background-color: rgba(251, 191, 36, 0.24);
+      border-color: var(--accent-amber);
+      color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35);
+    }
+
+    .cell-active-b {
+      background-color: rgba(56, 189, 248, 0.24);
+      border-color: var(--accent-sky);
+      color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+    }
+
+    .cell-active-c {
+      background-color: rgba(52, 211, 153, 0.24);
+      border-color: var(--accent-emerald);
+      color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.35);
+    }
+
+    .cell-tile {
+      background-color: rgba(192, 132, 252, 0.14);
+      border-color: rgba(192, 132, 252, 0.45);
+      color: #f3e8ff;
+    }
+
+    .cell-row-hint {
+      background-color: rgba(148, 163, 184, 0.12);
+      border-color: rgba(148, 163, 184, 0.35);
+      color: #e2e8f0;
+    }
+
+    .cell-col-miss {
+      background-color: rgba(251, 113, 133, 0.14);
+      border-color: rgba(251, 113, 133, 0.4);
+      color: #ffe4e6;
+    }
+
+    .cell-computed {
+      background-color: rgba(52, 211, 153, 0.08);
+      border-color: rgba(52, 211, 153, 0.28);
+      color: #a7f3d0;
+    }
+
+    /* Arreglos Lineales 1D en RAM */
+    .linear-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .linear-row-box {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 12px;
+    }
+
+    .linear-row-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .linear-title-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-hit {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background-color: rgba(52, 211, 153, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #a7f3d0;
+    }
+
+    .badge-miss {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background-color: rgba(251, 113, 133, 0.18);
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      color: #fecdd3;
+    }
+
+    .linear-strip {
+      display: grid;
+      gap: 5px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .cell-1d {
+      min-width: 38px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 5px 3px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+    }
+
+    .cell-1d .idx1d {
+      font-size: 0.65rem;
+      opacity: 0.75;
+    }
+
+    .cell-1d .val1d {
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .cell-1d.cache-line {
+      background-color: rgba(192, 132, 252, 0.16);
+      border-color: rgba(192, 132, 252, 0.45);
+      color: #f3e8ff;
+    }
+
+    .cell-1d.prev-a { border-color: rgba(251, 191, 36, 0.5); color: #fde68a; }
+    .cell-1d.prev-b { border-color: rgba(56, 189, 248, 0.5); color: #bae6fd; }
+    .cell-1d.prev-c { border-color: rgba(52, 211, 153, 0.5); color: #a7f3d0; }
+
+    .cell-1d.curr-a {
+      background-color: rgba(251, 191, 36, 0.32);
+      border-color: var(--accent-amber);
+      color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.4);
+    }
+
+    .cell-1d.curr-b {
+      background-color: rgba(56, 189, 248, 0.32);
+      border-color: var(--accent-sky);
+      color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.4);
+    }
+
+    .cell-1d.curr-c {
+      background-color: rgba(52, 211, 153, 0.32);
+      border-color: var(--accent-emerald);
+      color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.4);
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Cabecera y Controles -->
+    <header class="header-card">
+      <div class="top-bar">
+        <div class="title-group">
+          <h1>Multiplicación de Matrices en Memoria Lineal (Row-Major)</h1>
+          <p>Comparación visual de localidad espacial y temporal: <code style="color:#38bdf8;">idx = fila * N + col</code></p>
+        </div>
+
+        <div class="selector-group">
+          <div class="segmented" role="group" aria-label="Orden de bucles">
+            <button id="btnOrderIJK" type="button" class="seg-btn active-ijk">i → j → k (Clásico)</button>
+            <button id="btnOrderIKJ" type="button" class="seg-btn">i → k → j (Óptimo)</button>
+            <button id="btnOrderTiling" type="button" class="seg-btn">Bloques 2D (bs=2)</button>
+          </div>
+
+          <label class="size-box" for="selectSize">
+            <span>Matriz N×N:</span>
+            <select id="selectSize">
+              <option value="4" selected>4 × 4 (16 elem)</option>
+              <option value="6">6 × 6 (36 elem)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="playback-buttons">
+          <button id="btnPlayPause" type="button" class="btn btn-primary">
+            <span id="playIcon">▶</span>
+            <span id="playText">Reproducir</span>
+          </button>
+          <button id="btnPrev" type="button" class="btn">⏮ Anterior</button>
+          <button id="btnStep" type="button" class="btn">⏭ Siguiente</button>
+          <button id="btnReset" type="button" class="btn">↺ Reiniciar</button>
+        </div>
+
+        <div class="speed-control">
+          <span>Velocidad:</span>
+          <input id="speedSlider" type="range" min="1" max="10" value="5" />
+          <span id="speedLabel" style="font-family:var(--font-mono);color:#fff;font-weight:700;">5x</span>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="loopBadge" class="pill">i=0 · j=0 · k=0</span>
+          <span id="stepCounter" class="step-badge">Paso 0 / 64</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Panel Superior: Código C++ + Métricas de Caché -->
+    <section class="info-grid">
+      <div class="card">
+        <div class="section-header">
+          <h2 class="section-title">Código C++ / OpenMP Equivalente</h2>
+          <span id="codeTag" class="pill">Orden: i → j → k</span>
+        </div>
+        <pre id="codeSnippet" class="code-box"></pre>
+        <div id="formulaBox" class="formula-banner">
+          Presiona <strong>Reproducir</strong> o <strong>Siguiente</strong> para comenzar la simulación.
+        </div>
+        <p id="explanationBox" class="explanation-text">
+          Cada línea de caché simula un bloque de <strong>4 elementos contiguos</strong> en RAM.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <h2 class="section-title">Rendimiento de Caché (Línea = 4 elementos)</h2>
+          <span id="strideBadge" class="pill">Sin accesos aún</span>
+        </div>
+
+        <div class="metrics-cards">
+          <div class="metric-box hits">
+            <div class="metric-label">Cache Hits (Acierto)</div>
+            <div id="hitsCount" class="metric-val">0</div>
+            <div id="hitsDetail" class="metric-sub">A: 0 · B: 0 · C: 0</div>
+          </div>
+
+          <div class="metric-box misses">
+            <div class="metric-label">Cache Misses (Fallo)</div>
+            <div id="missesCount" class="metric-val">0</div>
+            <div id="missesDetail" class="metric-sub">A: 0 · B: 0 · C: 0</div>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-labels">
+            <span>Tasa de Aciertos en Caché (Hit Rate)</span>
+            <span id="hitRateText" style="font-family:var(--font-mono);color:#fff;">0% hits</span>
+          </div>
+          <div class="progress-bar">
+            <div id="barHit" class="bar-hit" style="width: 0%;"></div>
+            <div id="barMiss" class="bar-miss" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vista 2D de Matrices -->
+    <section class="card">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Vista 2D de Matrices (Fila, Columna)</h2>
+          <p style="font-size:0.82rem;color:var(--text-muted);">
+            Haz clic en cualquier celda de <strong>C</strong> para saltar directamente al cálculo de esa posición.
+          </p>
+        </div>
+        <span id="roleSummary" class="pill">Esperando inicio...</span>
+      </div>
+
+      <div class="matrices-2d-grid">
+        <div class="matrix-panel">
+          <div class="matrix-panel-header">
+            <span style="color:var(--accent-amber);">Matriz A (Entrada)</span>
+            <span id="roleA" class="pill">A[i, k]</span>
+          </div>
+          <div id="gridA" class="grid-2d"></div>
+        </div>
+
+        <div class="matrix-panel">
+          <div class="matrix-panel-header">
+            <span style="color:var(--accent-sky);">Matriz B (Entrada)</span>
+            <span id="roleB" class="pill">B[k, j]</span>
+          </div>
+          <div id="gridB" class="grid-2d"></div>
+        </div>
+
+        <div class="matrix-panel">
+          <div class="matrix-panel-header">
+            <span style="color:var(--accent-emerald);">Matriz C (Salida acumulada)</span>
+            <span id="roleC" class="pill">C[i, j]</span>
+          </div>
+          <div id="gridC" class="grid-2d"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vista 1D Lineal en RAM -->
+    <section class="card">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Vista 1D Real en Memoria RAM (<code style="color:#38bdf8;">idx = fila * N + col</code>)</h2>
+          <p style="font-size:0.82rem;color:var(--text-muted);">
+            Las celdas resaltadas en morado representan la <strong>línea de caché activa</strong> (4 elementos contiguos cargados desde RAM).
+          </p>
+        </div>
+      </div>
+
+      <div class="linear-stack">
+        <!-- Arreglo A -->
+        <div class="linear-row-box">
+          <div class="linear-row-header">
+            <div class="linear-title-wrap">
+              <strong style="font-family:var(--font-mono);font-size:0.88rem;color:var(--accent-amber);">Arreglo A: A[i * N + k]</strong>
+              <span id="statusA" class="pill">—</span>
+            </div>
+            <span id="infoA" style="font-family:var(--font-mono);font-size:0.8rem;color:var(--text-muted);">Índice: —</span>
+          </div>
+          <div id="linearA" class="linear-strip"></div>
+        </div>
+
+        <!-- Arreglo B -->
+        <div class="linear-row-box">
+          <div class="linear-row-header">
+            <div class="linear-title-wrap">
+              <strong style="font-family:var(--font-mono);font-size:0.88rem;color:var(--accent-sky);">Arreglo B: B[k * N + j]</strong>
+              <span id="statusB" class="pill">—</span>
+            </div>
+            <span id="infoB" style="font-family:var(--font-mono);font-size:0.8rem;color:var(--text-muted);">Índice: —</span>
+          </div>
+          <div id="linearB" class="linear-strip"></div>
+        </div>
+
+        <!-- Arreglo C -->
+        <div class="linear-row-box">
+          <div class="linear-row-header">
+            <div class="linear-title-wrap">
+              <strong style="font-family:var(--font-mono);font-size:0.88rem;color:var(--accent-emerald);">Arreglo C: C[i * N + j]</strong>
+              <span id="statusC" class="pill">—</span>
+            </div>
+            <span id="infoC" style="font-family:var(--font-mono);font-size:0.8rem;color:var(--text-muted);">Índice: —</span>
+          </div>
+          <div id="linearC" class="linear-strip"></div>
+        </div>
+      </div>
+
+      <div class="legend-bar">
+        <span class="legend-item"><i class="swatch" style="background:rgba(251,191,36,0.65);border:1px solid #fbbf24;"></i> Acceso actual A</span>
+        <span class="legend-item"><i class="swatch" style="background:rgba(56,189,248,0.65);border:1px solid #38bdf8;"></i> Acceso actual B</span>
+        <span class="legend-item"><i class="swatch" style="background:rgba(52,211,153,0.65);border:1px solid #34d399;"></i> Acceso actual C</span>
+        <span class="legend-item"><i class="swatch" style="background:rgba(192,132,252,0.35);border:1px solid #c084fc;"></i> Línea de caché cargada (4 elem.)</span>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const state = {
+        N: 4,
+        order: "ijk", // 'ijk' | 'ikj' | 'tiling'
+        A: [],
+        B: [],
+        C: [],
+        steps: [],
+        stepIndex: -1,
+        playing: false,
+        speed: 5,
+        timerId: null
+      };
+
+      function generateMatrices(N) {
+        const A = new Array(N * N);
+        const B = new Array(N * N);
+        const C = new Array(N * N).fill(0);
+        for (let i = 0; i < N * N; i++) {
+          A[i] = (i % 5) + 1;
+          B[i] = ((i * 2) % 4) + 1;
+        }
+        return { A, B, C };
+      }
+
+      function buildSteps(N, order, A, B) {
+        const steps = [];
+        const runningC = new Array(N * N).fill(0);
+        const lineSize = 4;
+
+        let prevA = null;
+        let prevB = null;
+        let prevC = null;
+
+        let lineA = null;
+        let lineB = null;
+        let lineC = null;
+
+        const stats = {
+          hitsA: 0, missesA: 0,
+          hitsB: 0, missesB: 0,
+          hitsC: 0, missesC: 0
+        };
+
+        function addStep(i, j, k, explanation, tileInfo) {
+          const idxA = i * N + k;
+          const idxB = k * N + j;
+          const idxC = i * N + j;
+
+          const curLineA = Math.floor(idxA / lineSize);
+          const curLineB = Math.floor(idxB / lineSize);
+          const curLineC = Math.floor(idxC / lineSize);
+
+          // Caché A
+          let statusA = "";
+          let hitA = false;
+          if (idxA === prevA) {
+            statusA = "HIT (Registro a_ik)";
+            stats.hitsA++;
+            hitA = true;
+          } else if (curLineA === lineA) {
+            statusA = "HIT (+1 línea caché)";
+            stats.hitsA++;
+            hitA = true;
+          } else {
+            const start = curLineA * lineSize;
+            const end = Math.min(start + lineSize - 1, N * N - 1);
+            statusA = "MISS (carga [" + start + ".." + end + "])";
+            stats.missesA++;
+            lineA = curLineA;
+          }
+
+          // Caché B
+          let statusB = "";
+          let hitB = false;
+          const deltaB = prevB !== null ? idxB - prevB : null;
+          if (idxB === prevB) {
+            statusB = "HIT (mismo dato)";
+            stats.hitsB++;
+            hitB = true;
+          } else if (curLineB === lineB) {
+            statusB = deltaB === 1 ? "HIT (+1 contiguo)" : "HIT (en línea caché)";
+            stats.hitsB++;
+            hitB = true;
+          } else {
+            const jump = deltaB !== null ? "salto " + (deltaB > 0 ? "+" + deltaB : deltaB) : "carga inicial";
+            statusB = "MISS (" + jump + ")";
+            stats.missesB++;
+            lineB = curLineB;
+          }
+
+          // Caché C
+          let statusC = "";
+          let hitC = false;
+          const deltaC = prevC !== null ? idxC - prevC : null;
+          if (idxC === prevC) {
+            statusC = "HIT (acumulador)";
+            stats.hitsC++;
+            hitC = true;
+          } else if (curLineC === lineC) {
+            statusC = deltaC === 1 ? "HIT (+1 contiguo)" : "HIT (en línea caché)";
+            stats.hitsC++;
+            hitC = true;
+          } else {
+            const jump = deltaC !== null ? "salto " + (deltaC > 0 ? "+" + deltaC : deltaC) : "carga inicial";
+            statusC = "MISS (" + jump + ")";
+            stats.missesC++;
+            lineC = curLineC;
+          }
+
+          const stepPrevA = prevA;
+          const stepPrevB = prevB;
+          const stepPrevC = prevC;
+
+          prevA = idxA;
+          prevB = idxB;
+          prevC = idxC;
+
+          const oldC = runningC[idxC];
+          const prod = A[idxA] * B[idxB];
+          const newC = oldC + prod;
+          runningC[idxC] = newC;
+
+          steps.push({
+            i, j, k,
+            idxA, idxB, idxC,
+            prevA: stepPrevA,
+            prevB: stepPrevB,
+            prevC: stepPrevC,
+            valA: A[idxA],
+            valB: B[idxB],
+            oldC, prod, newC,
+            snapshotC: runningC.slice(),
+            statusA, statusB, statusC,
+            hitA, hitB, hitC,
+            deltaB,
+            tileInfo: tileInfo || null,
+            stats: Object.assign({}, stats),
+            explanation
+          });
+        }
+
+        if (order === "ijk") {
+          for (let i = 0; i < N; i++) {
+            for (let j = 0; j < N; j++) {
+              for (let k = 0; k < N; k++) {
+                addStep(
+                  i, j, k,
+                  "Para calcular C[" + i + "," + j + "], A avanza +1 en la fila " + i + ", C queda fijo, pero B salta +" + N + " posiciones en cada paso de k."
+                );
+              }
+            }
+          }
+        } else if (order === "ikj") {
+          for (let i = 0; i < N; i++) {
+            for (let k = 0; k < N; k++) {
+              for (let j = 0; j < N; j++) {
+                addStep(
+                  i, j, k,
+                  "Con a_ik = A[" + i + "," + k + "] fijo en registro, el bucle j recorre B[" + k + ",*] y C[" + i + ",*] de forma contigua (+1)."
+                );
+              }
+            }
+          }
+        } else {
+          const bs = 2;
+          for (let ii = 0; ii < N; ii += bs) {
+            for (let jj = 0; jj < N; jj += bs) {
+              for (let kk = 0; kk < N; kk += bs) {
+                const iEnd = Math.min(ii + bs, N);
+                const jEnd = Math.min(jj + bs, N);
+                const kEnd = Math.min(kk + bs, N);
+                for (let i = ii; i < iEnd; i++) {
+                  for (let k = kk; k < kEnd; k++) {
+                    for (let j = jj; j < jEnd; j++) {
+                      addStep(
+                        i, j, k,
+                        "Mosaico C[" + ii + ".." + (iEnd - 1) + ", " + jj + ".." + (jEnd - 1) + "] con kk=" + kk + ": reutiliza sub-bloques 2×2 en caché L1.",
+                        { ii, jj, kk, iEnd, jEnd, kEnd }
+                      );
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        return steps;
+      }
+
+      function stopPlayback() {
+        state.playing = false;
+        if (state.timerId !== null) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+        document.getElementById("playIcon").textContent = "▶";
+        document.getElementById("playText").textContent = "Reproducir";
+      }
+
+      function startPlayback() {
+        if (state.stepIndex >= state.steps.length - 1) {
+          state.stepIndex = -1;
+        }
+        state.playing = true;
+        document.getElementById("playIcon").textContent = "⏸";
+        document.getElementById("playText").textContent = "Pausar";
+
+        const intervalMs = Math.max(70, Math.round(1150 / state.speed));
+        state.timerId = setInterval(function () {
+          if (state.stepIndex < state.steps.length - 1) {
+            state.stepIndex++;
+            render();
+          } else {
+            stopPlayback();
+          }
+        }, intervalMs);
+      }
+
+      function togglePlayback() {
+        if (state.playing) {
+          stopPlayback();
+        } else {
+          startPlayback();
+        }
+      }
+
+      function stepForward() {
+        stopPlayback();
+        if (state.stepIndex < state.steps.length - 1) {
+          state.stepIndex++;
+          render();
+        }
+      }
+
+      function stepBackward() {
+        stopPlayback();
+        if (state.stepIndex >= 0) {
+          state.stepIndex--;
+          render();
+        }
+      }
+
+      function jumpToCell(r, c) {
+        stopPlayback();
+        const idx = state.steps.findIndex(function (s) {
+          return s.i === r && s.j === c;
+        });
+        if (idx !== -1) {
+          state.stepIndex = idx;
+          render();
+        }
+      }
+
+      function resetAll() {
+        stopPlayback();
+        const mats = generateMatrices(state.N);
+        state.A = mats.A;
+        state.B = mats.B;
+        state.C = mats.C;
+        state.steps = buildSteps(state.N, state.order, state.A, state.B);
+        state.stepIndex = -1;
+        render();
+      }
+
+      function renderOrderTabs() {
+        const bIJK = document.getElementById("btnOrderIJK");
+        const bIKJ = document.getElementById("btnOrderIKJ");
+        const bTil = document.getElementById("btnOrderTiling");
+
+        bIJK.className = "seg-btn" + (state.order === "ijk" ? " active-ijk" : "");
+        bIKJ.className = "seg-btn" + (state.order === "ikj" ? " active-ikj" : "");
+        bTil.className = "seg-btn" + (state.order === "tiling" ? " active-tiling" : "");
+      }
+
+      function renderCode(cur) {
+        const pre = document.getElementById("codeSnippet");
+        const tag = document.getElementById("codeTag");
+
+        if (state.order === "ijk") {
+          tag.textContent = "Orden: i → j → k";
+          pre.innerHTML =
+            "#pragma omp parallel for collapse(2)\n" +
+            "for (int i = 0; i &lt; N; ++i) {\n" +
+            "  for (int j = 0; j &lt; N; ++j) {\n" +
+            "    double sum = 0.0;\n" +
+            "    <span class=\"hl-rose\">for (int k = 0; k &lt; N; ++k) { // B[k*N+j] salta +N</span>\n" +
+            "      sum += A[i * N + k] * B[k * N + j];\n" +
+            "    }\n" +
+            "    C[i * N + j] = sum;\n" +
+            "  }\n" +
+            "}" +
+            (cur ? "\n<span class=\"hl-sky\">// Actual: i=" + cur.i + ", j=" + cur.j + ", k=" + cur.k + " | idxA=" + cur.idxA + ", idxB=" + cur.idxB + ", idxC=" + cur.idxC + "</span>" : "");
+        } else if (state.order === "ikj") {
+          tag.textContent = "Orden: i → k → j (Óptimo)";
+          pre.innerHTML =
+            "#pragma omp parallel for\n" +
+            "for (int i = 0; i &lt; N; ++i) {\n" +
+            "  for (int k = 0; k &lt; N; ++k) {\n" +
+            "    <span class=\"hl-amber\">double a_ik = A[i * N + k]; // fijo en registro</span>\n" +
+            "    <span class=\"hl-emerald\">for (int j = 0; j &lt; N; ++j) { // B y C avanzan +1</span>\n" +
+            "      C[i * N + j] += a_ik * B[k * N + j];\n" +
+            "    }\n" +
+            "  }\n" +
+            "}" +
+            (cur ? "\n<span class=\"hl-sky\">// Actual: i=" + cur.i + ", k=" + cur.k + ", j=" + cur.j + " | idxA=" + cur.idxA + ", idxB=" + cur.idxB + ", idxC=" + cur.idxC + "</span>" : "");
+        } else {
+          tag.textContent = "Bloques 2D (Tiling bs=2)";
+          pre.innerHTML =
+            "#pragma omp parallel for collapse(2)\n" +
+            "for (int ii = 0; ii &lt; N; ii += bs)\n" +
+            "  for (int jj = 0; jj &lt; N; jj += bs)\n" +
+            "    for (int kk = 0; kk &lt; N; kk += bs)\n" +
+            "      <span class=\"hl-purple\">for (int i = ii; i &lt; min(ii+bs,N); ++i)</span>\n" +
+            "        for (int k = kk; k &lt; min(kk+bs,N); ++k)\n" +
+            "          for (int j = jj; j &lt; min(jj+bs,N); ++j)\n" +
+            "            C[i*N + j] += A[i*N + k] * B[k*N + j];" +
+            (cur ? "\n<span class=\"hl-sky\">// Mosaico: i=" + cur.i + ", k=" + cur.k + ", j=" + cur.j + " | idxA=" + cur.idxA + ", idxB=" + cur.idxB + ", idxC=" + cur.idxC + "</span>" : "");
+        }
+      }
+
+      function render2D(cur) {
+        const N = state.N;
+        const matC = cur ? cur.snapshotC : state.C;
+
+        const gA = document.getElementById("gridA");
+        const gB = document.getElementById("gridB");
+        const gC = document.getElementById("gridC");
+
+        gA.style.gridTemplateColumns = "repeat(" + N + ", 1fr)";
+        gB.style.gridTemplateColumns = "repeat(" + N + ", 1fr)";
+        gC.style.gridTemplateColumns = "repeat(" + N + ", 1fr)";
+
+        gA.innerHTML = "";
+        gB.innerHTML = "";
+        gC.innerHTML = "";
+
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            const idx = r * N + c;
+
+            // Celda A
+            const dA = document.createElement("div");
+            let clsA = "cell-2d";
+            const inTileA = cur && cur.tileInfo && r >= cur.tileInfo.ii && r < cur.tileInfo.iEnd && c >= cur.tileInfo.kk && c < cur.tileInfo.kEnd;
+            if (cur && r === cur.i && c === cur.k) {
+              clsA += " cell-active-a";
+            } else if (inTileA) {
+              clsA += " cell-tile";
+            } else if (cur && r === cur.i) {
+              clsA += " cell-row-hint";
+            }
+            dA.className = clsA;
+            dA.innerHTML = "<span class=\"val\">" + state.A[idx] + "</span><span class=\"idx\">[" + idx + "]</span>";
+            gA.appendChild(dA);
+
+            // Celda B
+            const dB = document.createElement("div");
+            let clsB = "cell-2d";
+            const inTileB = cur && cur.tileInfo && r >= cur.tileInfo.kk && r < cur.tileInfo.kEnd && c >= cur.tileInfo.jj && c < cur.tileInfo.jEnd;
+            if (cur && r === cur.k && c === cur.j) {
+              clsB += " cell-active-b";
+            } else if (inTileB) {
+              clsB += " cell-tile";
+            } else if (cur && state.order === "ikj" && r === cur.k) {
+              clsB += " cell-tile";
+            } else if (cur && state.order === "ijk" && c === cur.j) {
+              clsB += " cell-col-miss";
+            }
+            dB.className = clsB;
+            dB.innerHTML = "<span class=\"val\">" + state.B[idx] + "</span><span class=\"idx\">[" + idx + "]</span>";
+            gB.appendChild(dB);
+
+            // Celda C (clic para saltar)
+            const dC = document.createElement("button");
+            dC.type = "button";
+            dC.title = "Saltar al cálculo de C[" + r + "," + c + "]";
+            dC.addEventListener("click", function () {
+              jumpToCell(r, c);
+            });
+
+            let clsC = "cell-2d cell-c-btn";
+            const inTileC = cur && cur.tileInfo && r >= cur.tileInfo.ii && r < cur.tileInfo.iEnd && c >= cur.tileInfo.jj && c < cur.tileInfo.jEnd;
+            if (cur && r === cur.i && c === cur.j) {
+              clsC += " cell-active-c";
+            } else if (inTileC) {
+              clsC += " cell-tile";
+            } else if (matC[idx] > 0) {
+              clsC += " cell-computed";
+            }
+            dC.className = clsC;
+            dC.innerHTML = "<span class=\"val\">" + matC[idx] + "</span><span class=\"idx\">[" + idx + "]</span>";
+            gC.appendChild(dC);
+          }
+        }
+
+        if (!cur) {
+          document.getElementById("roleA").textContent = "A[i, k]";
+          document.getElementById("roleB").textContent = "B[k, j]";
+          document.getElementById("roleC").textContent = "C[i, j]";
+          document.getElementById("roleSummary").textContent = "Esperando inicio...";
+        } else {
+          document.getElementById("roleA").textContent = state.order === "ijk" ? "A[" + cur.i + "," + cur.k + "] lee" : "A[" + cur.i + "," + cur.k + "] fijo";
+          document.getElementById("roleB").textContent = "B[" + cur.k + "," + cur.j + "] lee";
+          document.getElementById("roleC").textContent = "C[" + cur.i + "," + cur.j + "] += " + cur.prod;
+          document.getElementById("roleSummary").textContent =
+            state.order === "ikj"
+              ? "Fijo A[" + cur.i + "," + cur.k + "]=" + cur.valA + " · Avanza j=" + cur.j
+              : state.order === "tiling"
+                ? "Mosaico [" + cur.tileInfo.ii + ".." + (cur.tileInfo.iEnd - 1) + ", " + cur.tileInfo.jj + ".." + (cur.tileInfo.jEnd - 1) + "] · k=" + cur.k
+                : "Fijo C[" + cur.i + "," + cur.j + "] · Avanza k=" + cur.k;
+        }
+      }
+
+      function render1D(cur) {
+        const N = state.N;
+        const total = N * N;
+        const matC = cur ? cur.snapshotC : state.C;
+        const lineSize = 4;
+
+        const stripA = document.getElementById("linearA");
+        const stripB = document.getElementById("linearB");
+        const stripC = document.getElementById("linearC");
+
+        const cols = total <= 16 ? 16 : 18;
+        stripA.style.gridTemplateColumns = "repeat(" + cols + ", minmax(38px, 1fr))";
+        stripB.style.gridTemplateColumns = "repeat(" + cols + ", minmax(38px, 1fr))";
+        stripC.style.gridTemplateColumns = "repeat(" + cols + ", minmax(38px, 1fr))";
+
+        stripA.innerHTML = "";
+        stripB.innerHTML = "";
+        stripC.innerHTML = "";
+
+        for (let idx = 0; idx < total; idx++) {
+          const sameLineA = cur && Math.floor(idx / lineSize) === Math.floor(cur.idxA / lineSize);
+          const sameLineB = cur && Math.floor(idx / lineSize) === Math.floor(cur.idxB / lineSize);
+          const sameLineC = cur && Math.floor(idx / lineSize) === Math.floor(cur.idxC / lineSize);
+
+          // A 1D
+          const cA = document.createElement("div");
+          let clsA = "cell-1d";
+          if (cur && idx === cur.idxA) clsA += " curr-a";
+          else if (cur && idx === cur.prevA) clsA += " prev-a";
+          else if (sameLineA) clsA += " cache-line";
+          cA.className = clsA;
+          cA.innerHTML = "<span class=\"idx1d\">" + idx + "</span><span class=\"val1d\">" + state.A[idx] + "</span>";
+          stripA.appendChild(cA);
+
+          // B 1D
+          const cB = document.createElement("div");
+          let clsB = "cell-1d";
+          if (cur && idx === cur.idxB) clsB += " curr-b";
+          else if (cur && idx === cur.prevB) clsB += " prev-b";
+          else if (sameLineB) clsB += " cache-line";
+          cB.className = clsB;
+          cB.innerHTML = "<span class=\"idx1d\">" + idx + "</span><span class=\"val1d\">" + state.B[idx] + "</span>";
+          stripB.appendChild(cB);
+
+          // C 1D
+          const cC = document.createElement("div");
+          let clsC = "cell-1d";
+          if (cur && idx === cur.idxC) clsC += " curr-c";
+          else if (cur && idx === cur.prevC) clsC += " prev-c";
+          else if (sameLineC) clsC += " cache-line";
+          cC.className = clsC;
+          cC.innerHTML = "<span class=\"idx1d\">" + idx + "</span><span class=\"val1d\">" + matC[idx] + "</span>";
+          stripC.appendChild(cC);
+        }
+
+        const stA = document.getElementById("statusA");
+        const stB = document.getElementById("statusB");
+        const stC = document.getElementById("statusC");
+
+        if (!cur) {
+          stA.textContent = "—"; stA.className = "pill";
+          stB.textContent = "—"; stB.className = "pill";
+          stC.textContent = "—"; stC.className = "pill";
+          document.getElementById("infoA").textContent = "Índice: —";
+          document.getElementById("infoB").textContent = "Índice: —";
+          document.getElementById("infoC").textContent = "Índice: —";
+        } else {
+          stA.textContent = cur.statusA;
+          stA.className = cur.hitA ? "badge-hit" : "badge-miss";
+          stB.textContent = cur.statusB;
+          stB.className = cur.hitB ? "badge-hit" : "badge-miss";
+          stC.textContent = cur.statusC;
+          stC.className = cur.hitC ? "badge-hit" : "badge-miss";
+
+          document.getElementById("infoA").textContent = "idx = " + cur.i + "*" + N + "+" + cur.k + " = " + cur.idxA + " (val " + cur.valA + ")";
+          document.getElementById("infoB").textContent = "idx = " + cur.k + "*" + N + "+" + cur.j + " = " + cur.idxB + " (val " + cur.valB + ")";
+          document.getElementById("infoC").textContent = "idx = " + cur.i + "*" + N + "+" + cur.j + " = " + cur.idxC + " (val " + cur.newC + ")";
+        }
+      }
+
+      function renderMetrics(cur) {
+        const total = state.steps.length;
+        if (!cur) {
+          document.getElementById("stepCounter").textContent = "Paso 0 / " + total;
+          document.getElementById("loopBadge").textContent = "i=0 · j=0 · k=0";
+          document.getElementById("formulaBox").innerHTML = "Presiona <strong>Reproducir</strong> o <strong>Siguiente</strong> para comenzar la simulación.";
+          document.getElementById("explanationBox").innerHTML = "Cada línea de caché simula un bloque de <strong>4 elementos contiguos</strong> en RAM.";
+          document.getElementById("hitsCount").textContent = "0";
+          document.getElementById("missesCount").textContent = "0";
+          document.getElementById("hitsDetail").textContent = "A: 0 · B: 0 · C: 0";
+          document.getElementById("missesDetail").textContent = "A: 0 · B: 0 · C: 0";
+          document.getElementById("hitRateText").textContent = "0% hits";
+          document.getElementById("barHit").style.width = "0%";
+          document.getElementById("barMiss").style.width = "0%";
+          document.getElementById("strideBadge").textContent = "Sin accesos aún";
+          document.getElementById("strideBadge").className = "pill";
+          return;
+        }
+
+        document.getElementById("stepCounter").textContent = "Paso " + (state.stepIndex + 1) + " / " + total;
+        document.getElementById("loopBadge").textContent = "i=" + cur.i + " · j=" + cur.j + " · k=" + cur.k;
+
+        document.getElementById("formulaBox").innerHTML =
+          "C[" + cur.idxC + "] = " + cur.oldC + " + (" + cur.valA + " × " + cur.valB + ") = <strong style=\"color:#34d399;\">" + cur.newC + "</strong>";
+        document.getElementById("explanationBox").textContent = cur.explanation;
+
+        const s = cur.stats;
+        const hits = s.hitsA + s.hitsB + s.hitsC;
+        const misses = s.missesA + s.missesB + s.missesC;
+        const acc = hits + misses;
+        const pctHit = acc > 0 ? Math.round((hits / acc) * 100) : 0;
+
+        document.getElementById("hitsCount").textContent = String(hits);
+        document.getElementById("missesCount").textContent = String(misses);
+        document.getElementById("hitsDetail").textContent = "A: " + s.hitsA + " · B: " + s.hitsB + " · C: " + s.hitsC;
+        document.getElementById("missesDetail").textContent = "A: " + s.missesA + " · B: " + s.missesB + " · C: " + s.missesC;
+        document.getElementById("hitRateText").textContent = pctHit + "% hits (" + hits + "/" + acc + ")";
+        document.getElementById("barHit").style.width = pctHit + "%";
+        document.getElementById("barMiss").style.width = (100 - pctHit) + "%";
+
+        const badge = document.getElementById("strideBadge");
+        if (cur.deltaB === null) {
+          badge.textContent = "B inicia en [" + cur.idxB + "]";
+          badge.className = "pill";
+        } else if (cur.deltaB === 1) {
+          badge.textContent = "B avanza +1 (contiguo)";
+          badge.className = "badge-hit";
+        } else {
+          badge.textContent = "B salta " + (cur.deltaB > 0 ? "+" + cur.deltaB : cur.deltaB);
+          badge.className = "badge-miss";
+        }
+      }
+
+      function render() {
+        const cur = state.stepIndex >= 0 ? state.steps[state.stepIndex] : null;
+        renderOrderTabs();
+        renderCode(cur);
+        render2D(cur);
+        render1D(cur);
+        renderMetrics(cur);
+      }
+
+      // Eventos
+      document.getElementById("btnOrderIJK").addEventListener("click", function () {
+        if (state.order !== "ijk") {
+          state.order = "ijk";
+          resetAll();
+        }
+      });
+
+      document.getElementById("btnOrderIKJ").addEventListener("click", function () {
+        if (state.order !== "ikj") {
+          state.order = "ikj";
+          resetAll();
+        }
+      });
+
+      document.getElementById("btnOrderTiling").addEventListener("click", function () {
+        if (state.order !== "tiling") {
+          state.order = "tiling";
+          resetAll();
+        }
+      });
+
+      document.getElementById("selectSize").addEventListener("change", function (e) {
+        state.N = parseInt(e.target.value, 10);
+        resetAll();
+      });
+
+      document.getElementById("btnPlayPause").addEventListener("click", togglePlayback);
+      document.getElementById("btnPrev").addEventListener("click", stepBackward);
+      document.getElementById("btnStep").addEventListener("click", stepForward);
+      document.getElementById("btnReset").addEventListener("click", resetAll);
+
+      document.getElementById("speedSlider").addEventListener("input", function (e) {
+        state.speed = parseInt(e.target.value, 10);
+        document.getElementById("speedLabel").textContent = state.speed + "x";
+        if (state.playing) {
+          stopPlayback();
+          startPlayback();
+        }
+      });
+
+      // Inicialización inmediata
+      resetAll();
+    })();
+  </script>
+</body>
+</html>
