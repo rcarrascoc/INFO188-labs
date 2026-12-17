@@ -10,7 +10,8 @@ __global__ void saxpy_kernel(int n, float a, const float *d_x, const float *d_y,
     // TODO 1: calcular el índice global del hilo en 1D
     int tid = 0;
 
-    // TODO 2: si tid < n, calcular d_s[tid] = a * d_x[tid] + d_y[tid]
+    // TODO 2: si tid < n, calcular 
+    d_s[tid] = a * d_x[tid] + d_y[tid];
 }
 
 int main(int argc, char **argv) {
@@ -20,9 +21,7 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    const int bs = 256;
     const float a = 3.0f;
-    const size_t bytes = static_cast<size_t>(n) * sizeof(float);
 
     float *h_x = new float[n];
     float *h_y = new float[n];
@@ -46,6 +45,7 @@ int main(int argc, char **argv) {
     // ...
 
     // TODO 5: definir el tamaño de bloque (block) y la grilla (grid) 1D
+    const int bs = 256; // BLOCKSIZE
     dim3 block(1, 1, 1);
     dim3 grid(1, 1, 1);
 
