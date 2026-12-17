@@ -3,6 +3,9 @@ clase19-benchmark/bench_omp
 clase20-matmul/matmul
 clase20-saxpy/saxpy
 clase20-reduce/reduce
+clase21-cuda-hola/hola_gpu
+clase21-saxpy/saxpy
+clase21-matmul/matmul
 *.out
 *.exe
 
