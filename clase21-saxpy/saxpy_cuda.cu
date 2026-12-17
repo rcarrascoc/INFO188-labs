@@ -10,8 +10,11 @@ __global__ void saxpy_kernel(int n, float a, const float *d_x, const float *d_y,
     // TODO 1: calcular el índice global del hilo en 1D
     int tid = 0;
 
+    tid = threadIdx.x + blockIdx.x *blockDim.x;
+
     // TODO 2: si tid < n, calcular 
-    d_s[tid] = a * d_x[tid] + d_y[tid];
+    if (tid < n)
+        d_s[tid] = a * d_x[tid] + d_y[tid];
 }
 
 int main(int argc, char **argv) {
@@ -38,16 +41,20 @@ int main(int argc, char **argv) {
     // cudaMalloc(&puntero_device, bytes): reserva memoria en la VRAM de la GPU
     // TODO 3: reservar memoria en Device para d_x, d_y y d_s
     // ...
+    cudaMalloc(&d_x, sizeof(float)*n);
+    cudaMalloc(&d_y, sizeof(float)*n);
 
     // cudaMemcpy(destino, origen, bytes, direccion): copia datos entre Host y Device
     // Direcciones comunes: cudaMemcpyHostToDevice o cudaMemcpyDeviceToHost
     // TODO 4: copiar h_x y h_y desde Host hacia d_x y d_y
     // ...
+    cudaMemcpy(d_x, h_x, sieze(float)*n, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_y, h_y, sieze(float)*n, cudaMemcpyHostToDevice);
 
     // TODO 5: definir el tamaño de bloque (block) y la grilla (grid) 1D
     const int bs = 256; // BLOCKSIZE
-    dim3 block(1, 1, 1);
-    dim3 grid(1, 1, 1);
+    dim3 block(bs, 1, 1);
+    dim3 grid((n + bs - 1)/bs, 1, 1);
 
     cudaEvent_t start, stop;
     cudaEventCreate(&start);
@@ -56,7 +63,7 @@ int main(int argc, char **argv) {
     // Mide el tiempo de cómputo del kernel en la GPU entre los eventos start y stop
     // TODO 6: registrar start, lanzar saxpy_kernel<<<grid, block>>>, registrar y esperar stop
     cudaEventRecord(start);
-    // saxpy_kernel<<<grid, block>>>(n, a, d_x, d_y, d_s);
+    saxpy_kernel<<<grid, block>>>(n, a, d_x, d_y, d_s);
     // cudaDeviceSynchronize(); // espera a que la GPU termine el kernel antes de continuar en CPU
     cudaEventRecord(stop);
     cudaEventSynchronize(stop);

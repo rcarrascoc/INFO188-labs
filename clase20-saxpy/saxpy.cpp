@@ -10,6 +10,9 @@
 // ============================================================================
 void saxpy_omp(long n, float a, const float *x, const float *y, float *s) {
     // TODO: agregar directiva #pragma omp parallel for y el bucle sobre i
+    #pragma omp parallel for
+    for (int i = 0; i < n; ++i)
+        s[i] = a * x[i] + y[i];
 }
 
 // Verificación automática: si x[i] = 1.0f, y[i] = 2.0f y a = 3.0f,
